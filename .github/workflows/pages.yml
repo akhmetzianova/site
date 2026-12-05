@@ -27,10 +27,20 @@ jobs:
           node-version: 22
           cache: npm
       - uses: actions/configure-pages@v6
-      - run: npm ci
+      - run: npm ci --include=dev --no-audit --no-fund
       - run: npm run check
+      - run: npm run build
       - run: npm test
-      - run: npm run test:build
+      - name: Release marker
+        run: |
+          node --input-type=module <<'JS'
+          import { writeFileSync } from 'node:fs';
+          import config from './astro.config.mjs';
+          const domain = new URL(config.site).hostname;
+          const commit = process.env.GITHUB_SHA;
+          if (!/^[a-f0-9]{40}$/.test(commit ?? '')) throw new Error('Invalid release commit');
+          writeFileSync('dist/_factory-release.json', JSON.stringify({ domain, commit }) + '\n');
+          JS
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
